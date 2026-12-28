@@ -1,4 +1,3 @@
-
 const productos = [
   { id: 1, nombre: "Martillo de uña 16 oz", precio: 25.00 },
   { id: 2, nombre: "Juego de desarmadores", precio: 38.50 },
@@ -7,16 +6,81 @@ const productos = [
 ];
 
 const TELEFONO_NEGOCIO = "51999999999";
-
+const MINI_CATALOGO_CART_KEY = "MINI_CATALOGO_CART_V1";
 
 let carrito = [];
-
 
 const inputBuscador = document.getElementById("buscador");
 const contenedorCatalogo = document.getElementById("catalogo");
 const listaCarrito = document.getElementById("lista-carrito");
+const spanContador = document.getElementById("contador-carrito");
 const spanTotal = document.getElementById("total");
 const btnWhatsapp = document.getElementById("btn-whatsapp");
+const btnVaciar = document.getElementById("btn-vaciar");
+
+function esItemCarritoValido(item) {
+  if (!item || typeof item !== "object") return false;
+
+  const idValido = Number.isInteger(item.id) && item.id > 0;
+  const nombreValido = typeof item.nombre === "string" && item.nombre.trim().length > 0;
+  const precioValido = typeof item.precio === "number" && Number.isFinite(item.precio) && item.precio >= 0;
+  const cantidadValida = Number.isInteger(item.cantidad) && item.cantidad >= 1;
+
+  return idValido && nombreValido && precioValido && cantidadValida;
+}
+
+function leerCarrito() {
+  try {
+    const dataGuardada = localStorage.getItem(MINI_CATALOGO_CART_KEY);
+    if (!dataGuardada) return [];
+
+    const parsed = JSON.parse(dataGuardada);
+    if (!Array.isArray(parsed)) {
+      limpiarCarritoStorage();
+      return [];
+    }
+
+    const itemsValidos = parsed
+      .filter(esItemCarritoValido)
+      .map((item) => ({
+        id: item.id,
+        nombre: item.nombre.trim(),
+        precio: item.precio,
+        cantidad: item.cantidad
+      }));
+
+    if (itemsValidos.length !== parsed.length) {
+      guardarCarrito(itemsValidos);
+    }
+
+    return itemsValidos;
+  } catch (error) {
+    console.warn("No se pudo leer el carrito desde localStorage:", error);
+    limpiarCarritoStorage();
+    return [];
+  }
+}
+
+function guardarCarrito(items = carrito) {
+  try {
+    if (!Array.isArray(items) || items.length === 0) {
+      limpiarCarritoStorage();
+      return;
+    }
+
+    localStorage.setItem(MINI_CATALOGO_CART_KEY, JSON.stringify(items));
+  } catch (error) {
+    console.warn("No se pudo guardar el carrito en localStorage:", error);
+  }
+}
+
+function limpiarCarritoStorage() {
+  try {
+    localStorage.removeItem(MINI_CATALOGO_CART_KEY);
+  } catch (error) {
+    console.warn("No se pudo limpiar el carrito en localStorage:", error);
+  }
+}
 
 function mostrarProductos(lista = productos) {
   contenedorCatalogo.innerHTML = "";
@@ -42,7 +106,6 @@ function mostrarProductos(lista = productos) {
   });
 }
 
-
 inputBuscador.addEventListener("input", () => {
   const texto = inputBuscador.value.toLowerCase().trim();
   const filtrados = productos.filter((p) =>
@@ -51,9 +114,10 @@ inputBuscador.addEventListener("input", () => {
   mostrarProductos(filtrados);
 });
 
-
 function agregarAlCarrito(idProducto) {
   const producto = productos.find((p) => p.id === idProducto);
+  if (!producto) return;
+
   const existente = carrito.find((item) => item.id === idProducto);
 
   if (existente) {
@@ -62,6 +126,7 @@ function agregarAlCarrito(idProducto) {
     carrito.push({ ...producto, cantidad: 1 });
   }
 
+  guardarCarrito();
   actualizarCarrito();
 }
 
@@ -74,19 +139,33 @@ function cambiarCantidad(idProducto, cambio) {
   if (item.cantidad <= 0) {
     quitarDelCarrito(idProducto);
   } else {
+    guardarCarrito();
     actualizarCarrito();
   }
 }
 
-
 function quitarDelCarrito(idProducto) {
   carrito = carrito.filter((item) => item.id !== idProducto);
+  guardarCarrito();
   actualizarCarrito();
 }
 
+function vaciarCarrito() {
+  carrito = [];
+  limpiarCarritoStorage();
+  actualizarCarrito();
+}
 
 function actualizarCarrito() {
   listaCarrito.innerHTML = "";
+
+  const totalUnidades = carrito.reduce((acc, item) => acc + item.cantidad, 0);
+  if (spanContador) {
+    spanContador.textContent = String(totalUnidades);
+  }
+  if (btnVaciar) {
+    btnVaciar.disabled = carrito.length === 0;
+  }
 
   if (carrito.length === 0) {
     listaCarrito.innerHTML = '<li class="vacio">Aún no agregas productos</li>';
@@ -102,22 +181,33 @@ function actualizarCarrito() {
 
     const li = document.createElement("li");
     li.className = "item-carrito";
-    li.innerHTML = `
-      <span>${item.nombre}</span>
-      <span class="controles-cantidad">
-        <button class="btn-cant" onclick="cambiarCantidad(${item.id}, -1)">-</button>
-        <strong>${item.cantidad}</strong>
-        <button class="btn-cant" onclick="cambiarCantidad(${item.id}, 1)">+</button>
-        S/ ${subtotal.toFixed(2)}
-        <button class="btn-quitar" onclick="quitarDelCarrito(${item.id})">✕</button>
-      </span>
+
+    const spanNombre = document.createElement("span");
+    spanNombre.textContent = item.nombre;
+
+    const spanControles = document.createElement("span");
+    spanControles.className = "controles-cantidad";
+    spanControles.innerHTML = `
+      <button class="btn-cant" onclick="cambiarCantidad(${item.id}, -1)">-</button>
+      <strong>${item.cantidad}</strong>
+      <button class="btn-cant" onclick="cambiarCantidad(${item.id}, 1)">+</button>
+      S/ ${subtotal.toFixed(2)}
+      <button class="btn-quitar" onclick="quitarDelCarrito(${item.id})">✕</button>
     `;
+
+    li.append(spanNombre, spanControles);
     listaCarrito.appendChild(li);
   });
 
   spanTotal.textContent = total.toFixed(2);
 }
 
+if (btnVaciar) {
+  btnVaciar.addEventListener("click", () => {
+    if (carrito.length === 0) return;
+    vaciarCarrito();
+  });
+}
 
 btnWhatsapp.addEventListener("click", () => {
   if (carrito.length === 0) {
@@ -138,7 +228,13 @@ btnWhatsapp.addEventListener("click", () => {
 
   const url = `https://wa.me/${TELEFONO_NEGOCIO}?text=${encodeURIComponent(mensaje)}`;
   window.open(url, "_blank");
+  vaciarCarrito();
 });
 
+function inicializarApp() {
+  carrito = leerCarrito();
+  mostrarProductos();
+  actualizarCarrito();
+}
 
-mostrarProductos();
+inicializarApp();
