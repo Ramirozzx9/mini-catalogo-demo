@@ -26,8 +26,12 @@
     </div>
 
     <!-- Resumen del pedido -->
+        <!-- Resumen del pedido -->
     <aside class="carrito">
-      <h2>Tu Pedido</h2>
+      <div class="carrito-header">
+        <h2>Tu Pedido</h2>
+        <span id="contador-carrito" class="contador-carrito">0</span>
+      </div>
       <ul id="lista-carrito">
         <li class="vacio">Aún no agregas productos</li>
       </ul>
@@ -36,6 +40,7 @@
         <strong>S/ <span id="total">0.00</span></strong>
       </div>
       <button id="btn-whatsapp" class="btn-wsp">Enviar pedido por WhatsApp</button>
+      <button id="btn-vaciar" class="btn-vaciar" type="button" disabled>Vaciar carrito</button>
     </aside>
   </main>
 
