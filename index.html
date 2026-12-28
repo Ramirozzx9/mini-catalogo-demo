@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Catálogo Demo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header>
+    <h1>Catalogo Demo | Pedidos por WhatsApp</h1>
+    <p>Elige tus productos y envíanos tu pedido por WhatsApp</p>
+  </header>
+
+  <main class="contenedor">
+    <div>
+      <input
+        type="text"
+        id="buscador"
+        class="buscador"
+        placeholder="Buscar producto (ej. martillo, cinta)..."
+      />
+     
+      <section id="catalogo" class="grid-productos"></section>
+    </div>
+
+    <!-- Resumen del pedido -->
+    <aside class="carrito">
+      <h2>Tu Pedido</h2>
+      <ul id="lista-carrito">
+        <li class="vacio">Aún no agregas productos</li>
+      </ul>
+      <div class="total-box">
+        <span>Total:</span>
+        <strong>S/ <span id="total">0.00</span></strong>
+      </div>
+      <button id="btn-whatsapp" class="btn-wsp">Enviar pedido por WhatsApp</button>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
